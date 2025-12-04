@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Briefly - A private app for couples to share moments, chat, and build memories together">
+    <meta name="theme-color" content="#ff6b8b">
+    <title>Briefly — Private Couple App</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    
+    <style>
+        :root {
+            --primary-color: #ff6b8b;
+            --primary-dark: #ff3d6a;
+            --secondary-color: #6b5fff;
+            --accent-color: #5fff9e;
+            --bg-color: #0f0f1e;
+            --card-bg: #1a1a2e;
+            --card-border: #2d2d44;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0d0;
+            --text-muted: #8888aa;
+            --success-color: #4cd964;
+            --warning-color: #ffcc00;
+            --danger-color: #ff3b30;
+            --radius-sm: 10px;
+            --radius-md: 15px;
+            --radius-lg: 20px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .app {
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 15px;
+            background-color: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: var(--shadow);
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .sub {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .small {
+            font-size: 0.75rem;
+        }
+
+        #headerRight {
+            font-weight: 500;
+        }
+
+        /* Main content */
+        main {
+            padding: 15px;
+            padding-bottom: 80px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+        }
+
+        .space-between {
+            justify-content: space-between;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 10px 18px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn.ghost {
+            background-color: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+        }
+
+        .btn.ghost:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-top: 15px;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            white-space: nowrap;
+            padding: 8px 15px;
+            border-radius: 20px;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .tab:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .tab.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .content-item {
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            margin-top: 10px;
+            border: 1px solid var(--card-border);
+        }
+
+        .content-item h3 {
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(26, 26, 46, 0.98);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 100;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+            min-width: 60px;
+        }
+
+        .nav-item:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            background-color: rgba(255, 107, 139, 0.1);
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Pages */
+        .page {
+            display: none;
+            animation: slideIn 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Chat Page */
+        .chat-container {
+            height: calc(100vh - 200px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 15px;
+            background-color: var(--card-bg);
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .message {
+            margin-bottom: 15px;
+            max-width: 80%;
+            animation: messageIn 0.3s ease;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            margin-left: auto;
+        }
+
+        .message-bubble {
+            padding: 12px 15px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.sent .message-bubble {
+            background-color: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received .message-bubble {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--card-border);
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--card-border);
+            border-radius: 25px;
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+        }
+
+        .chat-input button {
+            margin-left: 10px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .chat-input button:hover {
+            background-color: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        /* Album Page */
+        .album-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .album-item {
+            aspect-ratio: 1;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .album-item:hover {
+            transform: scale(1.03);
+        }
+
+        .album-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .album-date {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+            color: white;
+            padding: 8px;
+            font-size: 0.7rem;
+        }
+
+        /* Map Page */
+        #map {
+            height: 300px;
+            border-radius: var(--radius-md);
+            margin-top: 15px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+
+        .map-marker {
+            background-color: var(--primary-color);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 0 10px rgba(255, 107, 139, 0.5);
+        }
+
+        /* More Page */
+        .more-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .more-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .more-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            transform: translateY(-3px);
+        }
+
+        .more-item i {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        /* Settings Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .close-modal:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--card-border);
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(255, 107, 139, 0.2);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 500px) {
+            .app {
+                border-right: 1px solid var(--card-border);
+                border-left: 1px solid var(--card-border);
+            }
+            
+            .tabs {
+                padding-bottom: 5px;
+            }
+            
+            .tab {
+                padding: 6px 12px;
+                font-size: 0.8rem;
+            }
+            
+            .more-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .album-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 350px) {
+            .nav-item {
+                min-width: 50px;
+                padding: 6px 8px;
+            }
+            
+            .nav-item i {
+                font-size: 1rem;
+            }
+            
+            .nav-item span {
+                font-size: 0.65rem;
+            }
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary-color);
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <header>
+            <div class="brand">
+                <div class="logo">💞</div>
+                <div>
+                    <div class="app-title">Briefly</div>
+                    <div class="sub" id="headerSub">Private space for two</div>
+                </div>
+            </div>
+            <div id="headerRight" class="sub small">
+                <span id="currentDate"></span>
+            </div>
+        </header>
+
+        <main id="main">
+            <!-- Home Page (default) -->
+            <div class="page active" id="home-page">
+                <section class="card">
+                    <div class="row space-between">
+                        <div>
+                            <div style="font-weight:700; font-size: 1.2rem;" id="home-welcome">Hello, Alex & Taylor!</div>
+                            <div class="small" id="home-partner">Last active: 5 min ago</div>
+                        </div>
+                        <div class="row">
+                            <button class="btn ghost" id="openSettings">
+                                <i class="fas fa-cog"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tabs" id="homeTabs">
+                        <div class="tab active" data-tab="chat">💬 Chat</div>
+                        <div class="tab" data-tab="dates">📅 Dates</div>
+                        <div class="tab" data-tab="album">📷 Album</div>
+                        <div class="tab" data-tab="notes">💌 Notes</div>
+                        <div class="tab" data-tab="goals">🎯 Goals</div>
+                        <div class="tab" data-tab="journal">📝 Journal</div>
+                        <div class="tab" data-tab="playlist">🎶 Playlist</div>
+                        <div class="tab" data-tab="voice">🎙️ Voice</div>
+                        <div class="tab" data-tab="map">📍 Map</div>
+                        <div class="tab" data-tab="weather">🌦 Weather</div>
+                    </div>
+
+                    <div id="tabContents" style="margin-top:20px">
+                        <!-- Tab contents will be loaded here dynamically -->
+                        <div class="tab-content active" id="chat-tab">
+                            <h3>Recent Messages</h3>
+                            <div class="content-item">
+                                <p><strong>Taylor:</strong> Can't wait for our date tonight! 🥰</p>
+                                <p class="small" style="color: var(--text-muted); margin-top:5px;">2 hours ago</p>
+                            </div>
+                            <div class="content-item">
+                                <p><strong>Alex:</strong> Don't forget to bring the picnic blanket!</p>
+                                <p class="small" style="color: var(--text-muted); margin-top:5px;">1 hour ago</p>
+                            </div>
+                            <button class="btn" style="width:100%; margin-top:15px;" id="goToChat">
+                                <i class="fas fa-comments"></i> Open Chat
+                            </button>
+                        </div>
+
+                        <div class="tab-content" id="dates-tab">
+                            <h3><i class="fas fa-calendar-alt"></i> Upcoming Dates</h3>
+                            <div class="content-item">
+                                <p><strong>Anniversary Dinner</strong></p>
+                                <p class="small">Tomorrow at 7:00 PM</p>
+                                <p class="small" style="color: var(--accent-color);">Restaurant booked ✓</p>
+                            </div>
+                            <div class="content-item">
+                                <p><strong>Weekend Getaway</strong></p>
+                                <p class="small">Next Saturday - Sunday</p>
+                                <p class="small" style="color: var(--warning-color);">Packing needed</p>
+                            </div>
+                        </div>
+
+                        <div class="tab-content" id="album-tab">
+                            <h3><i class="fas fa-images"></i> Recent Memories</h3>
+                            <div class="album-grid" style="margin-top:15px;">
+                                <div class="album-item">
+                                    <div style="background: linear-gradient(135deg, #ff9a9e, #fad0c4); height:100%;"></div>
+                                    <div class="album-date">Yesterday</div>
+                                </div>
+                                <div class="album-item">
+                                    <div style="background: linear-gradient(135deg, #a1c4fd, #c2e9fb); height:100%;"></div>
+                                    <div class="album-date">3 days ago</div>
+                                </div>
+                                <div class="album-item">
+                                    <div style="background: linear-gradient(135deg, #ffecd2, #fcb69f); height:100%;"></div>
+                                    <div class="album-date">1 week ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h3 style="margin-bottom:15px;">Quick Actions</h3>
+                    <div class="row" style="gap:10px; flex-wrap:wrap;">
+                        <button class="btn ghost" id="quickLove">
+                            <i class="fas fa-heart"></i> Send Love
+                        </button>
+                        <button class="btn ghost" id="quickDate">
+                            <i class="fas fa-calendar-plus"></i> Plan Date
+                        </button>
+                        <button class="btn ghost" id="quickMemory">
+                            <i class="fas fa-camera"></i> Add Memory
+                        </button>
+                        <button class="btn" id="quickChat">
+                            <i class="fas fa-paper-plane"></i> Message
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Chat Page -->
+            <div class="page" id="chat-page">
+                <div class="card chat-container">
+                    <div class="chat-header">
+                        <h3>Chat with Taylor</h3>
+                        <p class="small" style="color: var(--accent-color);">Online now</p>
+                    </div>
+                    
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message received">
+                            <div class="message-bubble">Hey love, how was your day?</div>
+                            <div class="message-time">4:32 PM</div>
+                        </div>
+                        <div class="message sent">
+                            <div class="message-bubble">It was good! Missed you though 😘</div>
+                            <div class="message-time">4:35 PM</div>
+                        </div>
+                        <div class="message received">
+                            <div class="message-bubble">Me too! Can't wait for our date tonight</div>
+                            <div class="message-time">4:36 PM</div>
+                        </div>
+                        <div class="message sent">
+                            <div class="message-bubble">I made reservations at that Italian place you love</div>
+                            <div class="message-time">4:40 PM</div>
+                        </div>
+                        <div class="message received">
+                            <div class="message-bubble">You're the best! 💖</div>
+                            <div class="message-time">4:41 PM</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Type a message...">
+                        <button id="sendMessage">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Album Page -->
+            <div class="page" id="album-page">
+                <div class="card">
+                    <h3>Our Memories</h3>
+                    <p class="sub" style="margin-top:5px;">143 photos & videos together</p>
+                    
+                    <div class="album-grid">
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #ff9a9e, #fad0c4); height:100%;"></div>
+                            <div class="album-date">Beach Day</div>
+                        </div>
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #a1c4fd, #c2e9fb); height:100%;"></div>
+                            <div class="album-date">Mountain Hike</div>
+                        </div>
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #ffecd2, #fcb69f); height:100%;"></div>
+                            <div class="album-date">Anniversary</div>
+                        </div>
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #d4fc79, #96e6a1); height:100%;"></div>
+                            <div class="album-date">Picnic</div>
+                        </div>
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #a6c0fe, #f68084); height:100%;"></div>
+                            <div class="album-date">Christmas</div>
+                        </div>
+                        <div class="album-item">
+                            <div style="background: linear-gradient(135deg, #fad0c4, #ffd1ff); height:100%;"></div>
+                            <div class="album-date">Birthday</div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn" style="width:100%; margin-top:20px;">
+                        <i class="fas fa-plus"></i> Add New Memory
+                    </button>
+                </div>
+            </div>
+
+            <!-- Map Page -->
+            <div class="page" id="map-page">
+                <div class="card">
+                    <h3>Our Special Places</h3>
+                    <p class="sub" style="margin-top:5px;">Places we've been together</p>
+                    
+                    <div id="map"></div>
+                    
+                    <div style="margin-top:20px;">
+                        <h4>Saved Locations</h4>
+                        <div class="content-item">
+                            <p><strong>First Date Cafe</strong></p>
+                            <p class="small">Added 2 years ago</p>
+                        </div>
+                        <div class="content-item">
+                            <p><strong>Weekend Getaway Cabin</strong></p>
+                            <p class="small">Added 6 months ago</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More Page -->
+            <div class="page" id="more-page">
+                <div class="card">
+                    <h3>More Features</h3>
+                    <p class="sub" style="margin-top:5px;">Explore all Briefly has to offer</p>
+                    
+                    <div class="more-grid">
+                        <div class="more-item" id="moreJournal">
+                            <i class="fas fa-book"></i>
+                            <span>Journal</span>
+                        </div>
+                        <div class="more-item" id="moreGoals">
+                            <i class="fas fa-bullseye"></i>
+                            <span>Goals</span>
+                        </div>
+                        <div class="more-item" id="morePlaylist">
+                            <i class="fas fa-music"></i>
+                            <span>Playlist</span>
+                        </div>
+                        <div class="more-item" id="moreVoice">
+                            <i class="fas fa-microphone"></i>
+                            <span>Voice Notes</span>
+                        </div>
+                        <div class="more-item" id="moreWeather">
+                            <i class="fas fa-cloud-sun"></i>
+                            <span>Weather</span>
+                        </div>
+                        <div class="more-item" id="moreAnniversary">
+                            <i class="fas fa-gift"></i>
+                            <span>Anniversaries</span>
+                        </div>
+                        <div class="more-item" id="moreStats">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Statistics</span>
+                        </div>
+                        <div class="more-item" id="moreSettings">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card" style="text-align:center;">
+                    <h3>Briefly Premium</h3>
+                    <p class="sub" style="margin:10px 0;">Unlock advanced features</p>
+                    <button class="btn" style="width:100%;">
+                        <i class="fas fa-crown"></i> Upgrade Now
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav" aria-label="Primary">
+            <div class="nav-item active" data-nav="home">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" data-nav="chat">
+                <i class="fas fa-comments"></i>
+                <span>Chat</span>
+            </div>
+            <div class="nav-item" data-nav="album">
+                <i class="fas fa-camera"></i>
+                <span>Album</span>
+            </div>
+            <div class="nav-item" data-nav="map">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Map</span>
+            </div>
+            <div class="nav-item" data-nav="more">
+                <i class="fas fa-ellipsis-h"></i>
+                <span>More</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Settings</div>
+                <button class="close-modal" id="closeSettings">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="form-group">
+                <label for="partnerName">Partner's Name</label>
+                <input type="text" id="partnerName" value="Taylor">
+            </div>
+            
+            <div class="form-group">
+                <label for="userName">Your Name</label>
+                <input type="text" id="userName" value="Alex">
+            </div>
+            
+            <div class="form-group">
+                <label for="anniversaryDate">Anniversary Date</label>
+                <input type="date" id="anniversaryDate" value="2022-06-15">
+            </div>
+            
+            <div class="form-group">
+                <label for="theme">Theme</label>
+                <select id="theme">
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                    <option value="pink">Pink</option>
+                    <option value="blue">Blue</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="notifications">
+                    <input type="checkbox" id="notifications" checked> Enable Notifications
+                </label>
+            </div>
+            
+            <div class="form-group">
+                <label for="privateMode">
+                    <input type="checkbox" id="privateMode"> Private Mode
+                </label>
+            </div>
+            
+            <button class="btn" style="width:100%; margin-top:20px;">
+                Save Settings
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize the app
+            initApp();
+        });
+
+        function initApp() {
+            // Set current date in header
+            const currentDate = new Date();
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            document.getElementById('currentDate').textContent = currentDate.toLocaleDateString('en-US', options);
+            
+            // Initialize map
+            initMap();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Load default tab content
+            showTabContent('chat');
+        }
+
+        function initMap() {
+            // Initialize the map
+            const map = L.map('map').setView([40.7128, -74.0060], 13);
+            
+            // Add tile layer
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '©OpenStreetMap, ©CartoDB',
+                maxZoom: 19,
+            }).addTo(map);
+            
+            // Add markers for special places
+            const markers = [
+                { lat: 40.7128, lng: -74.0060, title: "First Date Cafe", icon: "❤️" },
+                { lat: 40.7589, lng: -73.9851, title: "Weekend Getaway", icon: "🏠" },
+                { lat: 40.7794, lng: -73.9632, title: "Central Park Picnic", icon: "🌳" },
+                { lat: 40.7505, lng: -74.0033, title: "Anniversary Dinner", icon: "🎉" }
+            ];
+            
+            markers.forEach(markerData => {
+                const marker = L.marker([markerData.lat, markerData.lng]).addTo(map);
+                marker.bindPopup(`<b>${markerData.title}</b><br>Our special place`);
+                
+                // Custom icon
+                const customIcon = L.divIcon({
+                    html: `<div class="map-marker">${markerData.icon}</div>`,
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 40],
+                    className: 'custom-marker'
+                });
+                
+                marker.setIcon(customIcon);
+            });
+        }
+
+        function setupEventListeners() {
+            // Bottom navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-nav');
+                    switchPage(page);
+                    
+                    // Update active state
+                    document.querySelectorAll('.nav-item').forEach(nav => {
+                        nav.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // Home tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    showTabContent(tabId);
+                    
+                    // Update active state
+                    document.querySelectorAll('.tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // Settings modal
+            document.getElementById('openSettings').addEventListener('click', function() {
+                document.getElementById('settingsModal').classList.add('active');
+            });
+            
+            document.getElementById('closeSettings').addEventListener('click', function() {
+                document.getElementById('settingsModal').classList.remove('active');
+            });
+            
+            // Close modal when clicking outside
+            document.getElementById('settingsModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+            
+            // Chat functionality
+            document.getElementById('sendMessage').addEventListener('click', sendMessage);
+            document.getElementById('chatInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // Quick action buttons
+            document.getElementById('quickLove').addEventListener('click', function() {
+                showNotification('Love sent to your partner! 💖');
+            });
+            
+            document.getElementById('quickDate').addEventListener('click', function() {
+                showNotification('Date planning opened! 📅');
+            });
+            
+            document.getElementById('quickMemory').addEventListener('click', function() {
+                showNotification('Memory capture started! 📸');
+            });
+            
+            document.getElementById('quickChat').addEventListener('click', function() {
+                switchPage('chat');
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.remove('active');
+                    if (nav.getAttribute('data-nav') === 'chat') {
+                        nav.classList.add('active');
+                    }
+                });
+            });
+            
+            document.getElementById('goToChat').addEventListener('click', function() {
+                switchPage('chat');
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.remove('active');
+                    if (nav.getAttribute('data-nav') === 'chat') {
+                        nav.classList.add('active');
+                    }
+                });
+            });
+            
+            // More page items
+            document.querySelectorAll('.more-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const id = this.id;
+                    showNotification(`Opening ${id.replace('more', '')} feature...`);
+                });
+            });
+        }
+
+        function switchPage(page) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(pageEl => {
+                pageEl.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(`${page}-page`).classList.add('active');
+            
+            // Update header subtitle
+            const headerSub = document.getElementById('headerSub');
+            switch(page) {
+                case 'home':
+                    headerSub.textContent = 'Private space for two';
+                    break;
+                case 'chat':
+                    headerSub.textContent = 'Chat with your partner';
+                    break;
+                case 'album':
+                    headerSub.textContent = 'Shared memories';
+                    break;
+                case 'map':
+                    headerSub.textContent = 'Special places';
+                    break;
+                case 'more':
+                    headerSub.textContent = 'More features';
+                    break;
+            }
+        }
+
+        function showTabContent(tabId) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            const tabContent = document.getElementById(`${tabId}-tab`);
+            if (tabContent) {
+                tabContent.classList.add('active');
+            } else {
+                // If tab content doesn't exist yet, create a placeholder
+                const container = document.getElementById('tabContents');
+                const placeholder = document.createElement('div');
+                placeholder.className = 'tab-content active';
+                placeholder.id = `${tabId}-tab`;
+                placeholder.innerHTML = `
+                    <h3>${tabId.charAt(0).toUpperCase() + tabId.slice(1)}</h3>
+                    <div class="empty-state">
+                        <i class="fas fa-${getTabIcon(tabId)}"></i>
+                        <p>No ${tabId} yet. Start adding some!</p>
+                        <button class="btn" style="margin-top:15px;">
+                            <i class="fas fa-plus"></i> Add ${tabId}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(placeholder);
+            }
+        }
+
+        function getTabIcon(tabId) {
+            const icons = {
+                chat: 'comments',
+                dates: 'calendar-alt',
+                album: 'images',
+                notes: 'envelope',
+                goals: 'bullseye',
+                journal: 'book',
+                playlist: 'music',
+                voice: 'microphone',
+                map: 'map-marker-alt',
+                weather: 'cloud-sun'
+            };
+            return icons[tabId] || 'question-circle';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                const chatMessages = document.getElementById('chatMessages');
+                const now = new Date();
+                const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                
+                const messageEl = document.createElement('div');
+                messageEl.className = 'message sent';
+                messageEl.innerHTML = `
+                    <div class="message-bubble">${message}</div>
+                    <div class="message-time">${timeString}</div>
+                `;
+                
+                chatMessages.appendChild(messageEl);
+                input.value = '';
+                
+                // Scroll to bottom
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                // Simulate partner reply after a delay
+                setTimeout(() => {
+                    const replies = [
+                        "That's amazing! 😊",
+                        "I love that idea!",
+                        "Can't wait to see you!",
+                        "You're the best 💖",
+                        "Thinking of you too!"
+                    ];
+                    const randomReply = replies[Math.floor(Math.random() * replies.length)];
+                    
+                    const replyEl = document.createElement('div');
+                    replyEl.className = 'message received';
+                    replyEl.innerHTML = `
+                        <div class="message-bubble">${randomReply}</div>
+                        <div class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                    `;
+                    
+                    chatMessages.appendChild(replyEl);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 1000 + Math.random() * 2000);
+            }
+        }
+
+        function showNotification(message) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = 'card';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 1000;
+                background-color: var(--primary-color);
+                color: white;
+                max-width: 300px;
+                text-align: center;
+                animation: slideDown 0.3s ease;
+            `;
+            
+            // Add custom animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideDown {
+                    from { top: -100px; opacity: 0; }
+                    to { top: 20px; opacity: 1; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideUp 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                    document.head.removeChild(style);
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

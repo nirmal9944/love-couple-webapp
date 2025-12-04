@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Firebase Video Call Demo</title>
+    <style>
+        video {
+            width: 45%;
+            border: 1px solid black;
+            margin: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Firebase Video Call App</h2>
+
+    <div id="loginDiv">
+        <input type="email" id="email" placeholder="Email" />
+        <input type="password" id="password" placeholder="Password" />
+        <button id="loginBtn">Login / Register</button>
+    </div>
+
+    <div id="callDiv" style="display:none;">
+        <p>Your User ID: <span id="userId"></span></p>
+        <input type="text" id="callToUserId" placeholder="User ID to call" />
+        <button id="callBtn">Call</button>
+        <button id="hangupBtn">Hang Up</button>
+
+        <div>
+            <video id="localVideo" autoplay muted playsinline></video>
+            <video id="remoteVideo" autoplay playsinline></video>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs (compat version) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        // Your Firebase config (check storageBucket carefully in your Firebase Console)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCdtDUhb6q11zjE4BjQZ9tL-eIlAmkVE24",
+            authDomain: "myvideocallapp-84bc6.firebaseapp.com",
+            projectId: "myvideocallapp-84bc6",
+            storageBucket: "myvideocallapp-84bc6.appspot.com",  // fixed
+            messagingSenderId: "7426875190",
+            appId: "1:7426875190:web:33b622cbeb12dfd129dd97",
+            measurementId: "G-NK2GQZLCM7"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        const auth = firebase.auth();
+        const firestore = firebase.firestore();
+
+        // UI Elements
+        const loginDiv = document.getElementById('loginDiv');
+        const callDiv = document.getElementById('callDiv');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const userIdSpan = document.getElementById('userId');
+        const callToUserIdInput = document.getElementById('callToUserId');
+        const callBtn = document.getElementById('callBtn');
+        const hangupBtn = document.getElementById('hangupBtn');
+        const localVideo = document.getElementById('localVideo');
+        const remoteVideo = document.getElementById('remoteVideo');
+
+        let localStream = null;
+        let peerConnection = null;
+        let callDoc = null;
+        let callerCandidatesCollection = null;
+        let calleeCandidatesCollection = null;
+
+        const servers = {
+            iceServers: [
+                { urls: ['stun:stun.l.google.com:19302'] }
+            ]
+        };
+
+        loginBtn.onclick = async () => {
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+            if (!email || !password) {
+                alert("Enter email and password");
+                return;
+            }
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (err) {
+                if (err.code === 'auth/user-not-found') {
+                    try {
+                        await auth.createUserWithEmailAndPassword(email, password);
+                    } catch (e) {
+                        alert(e.message);
+                    }
+                } else {
+                    alert(err.message);
+                }
+            }
+        };
+
+        auth.onAuthStateChanged(async user => {
+            if (user) {
+                loginDiv.style.display = 'none';
+                callDiv.style.display = 'block';
+                userIdSpan.textContent = user.uid;
+
+                // Get user media once on login
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                    localVideo.srcObject = localStream;
+                } catch (e) {
+                    alert('Could not get user media: ' + e.message);
+                    return;
+                }
+
+                // Start listening for incoming calls for this user
+                startListeningForCalls(user.uid);
+            } else {
+                loginDiv.style.display = 'block';
+                callDiv.style.display = 'none';
+                userIdSpan.textContent = '';
+                localVideo.srcObject = null;
+                remoteVideo.srcObject = null;
+                localStream = null;
+
+                // Cleanup
+                if (peerConnection) {
+                    peerConnection.close();
+                    peerConnection = null;
+                }
+                if (callDoc) {
+                    callDoc = null;
+                }
+            }
+        });
+
+        function startListeningForCalls(userId) {
+            firestore.collection('calls')
+                .where('offer.to', '==', userId)
+                .onSnapshot(async snapshot => {
+                    snapshot.docChanges().forEach(async change => {
+                        if (change.type === 'added') {
+                            const callData = change.doc.data();
+
+                            // If call already answered, ignore
+                            if (callData.answer) return;
+
+                            if (peerConnection) {
+                                // If already on a call, ignore or handle multiple calls accordingly
+                                console.warn("Already on a call. Ignoring incoming call.");
+                                return;
+                            }
+
+                            callDoc = firestore.collection('calls').doc(change.doc.id);
+                            callerCandidatesCollection = callDoc.collection('callerCandidates');
+                            calleeCandidatesCollection = callDoc.collection('calleeCandidates');
+
+                            peerConnection = new RTCPeerConnection(servers);
+
+                            // Add local tracks
+                            localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+
+                            peerConnection.onicecandidate = event => {
+                                if (event.candidate) {
+                                    calleeCandidatesCollection.add(event.candidate.toJSON());
+                                }
+                            };
+
+                            peerConnection.ontrack = event => {
+                                remoteVideo.srcObject = event.streams[0];
+                            };
+
+                            const offerDescription = callData.offer;
+                            await peerConnection.setRemoteDescription(new RTCSessionDescription(offerDescription));
+
+                            const answerDescription = await peerConnection.createAnswer();
+                            await peerConnection.setLocalDescription(answerDescription);
+
+                            const answer = {
+                                type: answerDescription.type,
+                                sdp: answerDescription.sdp
+                            };
+
+                            await callDoc.update({ answer });
+
+                            callerCandidatesCollection.onSnapshot(snapshot => {
+                                snapshot.docChanges().forEach(change => {
+                                    if (change.type === 'added') {
+                                        const candidate = new RTCIceCandidate(change.doc.data());
+                                        peerConnection.addIceCandidate(candidate);
+                                    }
+                                });
+                            });
+                        }
+                    });
+                });
+        }
+
+        callBtn.onclick = async () => {
+            const callToUserId = callToUserIdInput.value.trim();
+            if (!callToUserId) {
+                alert("Enter user ID to call");
+                return;
+            }
+
+            if (peerConnection) {
+                alert("Already on a call. Hang up first.");
+                return;
+            }
+
+            peerConnection = new RTCPeerConnection(servers);
+
+            localStream.getTracks().forEach(track => {
+                peerConnection.addTrack(track, localStream);
+            });
+
+            callDoc = firestore.collection('calls').doc();
+
+            callerCandidatesCollection = callDoc.collection('callerCandidates');
+            calleeCandidatesCollection = callDoc.collection('calleeCandidates');
+
+            peerConnection.onicecandidate = event => {
+                if (event.candidate) {
+                    callerCandidatesCollection.add(event.candidate.toJSON());
+                }
+            };
+
+            peerConnection.ontrack = event => {
+                remoteVideo.srcObject = event.streams[0];
+            };
+
+            const offerDescription = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offerDescription);
+
+            const offer = {
+                sdp: offerDescription.sdp,
+                type: offerDescription.type,
+                from: auth.currentUser.uid,
+                to: callToUserId
+            };
+
+            await callDoc.set({ offer });
+
+            callDoc.onSnapshot(snapshot => {
+                const data = snapshot.data();
+                if (!peerConnection.currentRemoteDescription && data?.answer) {
+                    const answerDescription = new RTCSessionDescription(data.answer);
+                    peerConnection.setRemoteDescription(answerDescription);
+                }
+            });
+
+            calleeCandidatesCollection.onSnapshot(snapshot => {
+                snapshot.docChanges().forEach(change => {
+                    if (change.type === 'added') {
+                        const candidate = new RTCIceCandidate(change.doc.data());
+                        peerConnection.addIceCandidate(candidate);
+                    }
+                });
+            });
+        };
+
+        hangupBtn.onclick = async () => {
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            if (callDoc) {
+                const calleeCandidates = await callDoc.collection('calleeCandidates').get();
+                calleeCandidates.forEach(async c => await c.ref.delete());
+                const callerCandidates = await callDoc.collection('callerCandidates').get();
+                callerCandidates.forEach(async c => await c.ref.delete());
+                await callDoc.delete();
+                callDoc = null;
+            }
+            remoteVideo.srcObject = null;
+            localVideo.srcObject = localStream;
+        };
+    </script>
+</body>
+
+</html>

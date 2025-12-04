@@ -1,0 +1,49 @@
+:root{
+  --bg1: #fff6f8;
+  --bg2: #fff0f3;
+  --accent: #d9577a;
+  --accent-2: #f29aa7;
+  --muted: #6b5b63;
+  --card: rgba(255,255,255,0.95);
+  --glass: rgba(255,255,255,0.6);
+  --radius: 14px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:'Poppins',system-ui,-apple-system; background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#2b2b2b}
+.app{max-width:420px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.app-title{font-size:16px;font-weight:600}
+.sub{font-size:12px;color:var(--muted)}
+main{flex:1;padding:12px 12px 90px}
+.card{background:var(--card);border-radius:18px;padding:12px;margin-bottom:12px;box-shadow:0 8px 30px rgba(219,151,166,0.12)}
+.form-row{display:flex;flex-direction:column;gap:8px}
+input[type=text], input[type=password], input[type=datetime-local], textarea{padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);font-size:15px}
+label{font-size:13px;color:var(--muted)}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;border:none;padding:10px;border-radius:12px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(214,89,122,0.14);color:var(--accent)}
+.floating-hearts{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden}
+.heart{position:absolute;opacity:0.18;font-size:22px;transform:translateY(0);animation:float 10s linear infinite}
+@keyframes float{0%{transform:translateY(120vh) scale(0.7)}50%{opacity:0.5}100%{transform:translateY(-20vh) scale(1.2)}}
+nav.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:calc(100% - 24px);max-width:420px;background:var(--glass);backdrop-filter:blur(6px);display:flex;justify-content:space-around;padding:8px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,0.08)}
+nav .nav-item{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);gap:6px}
+nav .nav-item.active{color:var(--accent);font-weight:700}
+.tabs{display:flex;gap:8px;overflow:auto;padding:8px 0}
+.tab{padding:8px 12px;border-radius:999px;background:transparent;border:1px solid rgba(0,0,0,0.04);font-weight:600;white-space:nowrap}
+.tab.active{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff}
+.chat-window{height:52vh;display:flex;flex-direction:column}
+.msgs{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:75%;padding:10px;border-radius:12px}
+.bubble.me{align-self:flex-end;background:linear-gradient(90deg,#ffdce3,#fff0f3)}
+.bubble.them{align-self:flex-start;background:#fff}
+.chat-input{display:flex;gap:8px;padding:8px}
+.chat-input input{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumb{border-radius:10px;overflow:hidden;height:86px;background:#eee;display:flex;align-items:center;justify-content:center}
+.note{width:120px;height:120px;padding:8px;border-radius:8px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,0.06);position:relative;cursor:pointer}
+.small{font-size:13px;color:var(--muted)}
+.center{text-align:center}
+@media(min-width:900px){.app{box-shadow:0 18px 48px rgba(128,70,95,0.06);border-radius:20px;margin-top:20px}main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px}nav.bottom-nav{position:static;transform:none;margin:8px auto}}
+/* small helper for map container */
+#map{height:260px;border-radius:10px;overflow:hidden}
